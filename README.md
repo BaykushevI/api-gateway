@@ -21,7 +21,7 @@ Java 25, Spring Boot 4.2, Spring Cloud Gateway 2026.0 (servlet), Gradle (wrapper
 ## 5. How to run the primary workload
 
 ```
-IDENTITY_SERVICE_URI=http://localhost:8081 \
+IDENTITY_SERVICE_URI=http://localhost:8081 FOOD_SERVICE_URI=http://localhost:8082 \
 SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI=http://auth.localhost/application/o/platform-web/ \
 SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI=http://auth.localhost/application/o/platform-web/jwks/ \
 SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_AUDIENCES=platform-web \
@@ -42,13 +42,14 @@ SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_AUDIENCES=platform-web \
 
 ## 7. Configuration contract
 
-Environment only: `IDENTITY_SERVICE_URI` (required), `SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI`, `..._JWK_SET_URI`, `..._AUDIENCES`. No secrets; cluster values come from `platform-infrastructure`.
+Environment only: `IDENTITY_SERVICE_URI` and `FOOD_SERVICE_URI` (required), `SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI`, `..._JWK_SET_URI`, `..._AUDIENCES`. No secrets; cluster values come from `platform-infrastructure`.
 
 ## 8. Main system boundaries and owned interfaces
 
 | Route | Auth | Goes to |
 |---|---|---|
 | `/api/identity/**` | Bearer JWT (Authentik access token) | `identity-service` with the prefix stripped; the `Authorization` header is passed on unchanged |
+| `/api/food/**` | Bearer JWT (Authentik access token) | `food-service` (Shopping + Food) the same way |
 | `GET /actuator/health/{liveness,readiness}` | none | probes |
 
 Anything else is 401 without a token and 404 with one. Cluster-internal only (no Ingress); the one caller is `platform-web`'s server side.

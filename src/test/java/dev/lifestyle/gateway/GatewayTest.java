@@ -54,12 +54,19 @@ class GatewayTest {
 			exchange.sendResponseHeaders(200, -1);
 			exchange.close();
 		});
+		// Stand-in for food-service: the same recording, under its own path.
+		server.createContext("/shopping", exchange -> {
+			REACHED.set(exchange.getRequestURI().getPath() + " " + exchange.getRequestHeaders().getFirst("Authorization"));
+			exchange.sendResponseHeaders(200, -1);
+			exchange.close();
+		});
 		server.start();
 		String base = "http://127.0.0.1:" + server.getAddress().getPort();
 		registry.add("spring.security.oauth2.resourceserver.jwt.jwk-set-uri", () -> base + "/jwks");
 		registry.add("spring.security.oauth2.resourceserver.jwt.issuer-uri", () -> ISSUER);
 		registry.add("spring.security.oauth2.resourceserver.jwt.audiences", () -> AUDIENCE);
 		registry.add("IDENTITY_SERVICE_URI", () -> base);
+		registry.add("FOOD_SERVICE_URI", () -> base);
 	}
 
 	@LocalServerPort
@@ -77,6 +84,16 @@ class GatewayTest {
 		String token = token(ISSUER, AUDIENCE, Instant.now().plusSeconds(60));
 		assertThat(get("/api/identity/me", token)).isEqualTo(200);
 		assertThat(REACHED.get()).isEqualTo("/me Bearer " + token);
+	}
+
+	@Test
+	void foodRouteStripsTheApiPrefixToo() throws Exception {
+		String token = token(ISSUER, AUDIENCE, Instant.now().plusSeconds(60));
+		assertThat(get("/api/food/shopping", token)).isEqualTo(200);
+		assertThat(REACHED.get()).isEqualTo("/shopping Bearer " + token);
+		REACHED.set(null);
+		assertThat(get("/api/food/shopping", null)).isEqualTo(401);
+		assertThat(REACHED.get()).isNull();
 	}
 
 	@Test
