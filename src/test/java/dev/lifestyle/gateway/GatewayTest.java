@@ -60,6 +60,14 @@ class GatewayTest {
 			exchange.sendResponseHeaders(200, -1);
 			exchange.close();
 		});
+		// Stand-ins for travel-service and notification-service.
+		for (String path : new String[] { "/goals", "/cards" }) {
+			server.createContext(path, exchange -> {
+				REACHED.set(exchange.getRequestURI().getPath() + " " + exchange.getRequestHeaders().getFirst("Authorization"));
+				exchange.sendResponseHeaders(200, -1);
+				exchange.close();
+			});
+		}
 		// Stand-in for finance-service.
 		server.createContext("/expenses", exchange -> {
 			REACHED.set(exchange.getRequestURI().getPath() + " " + exchange.getRequestHeaders().getFirst("Authorization"));
@@ -74,6 +82,8 @@ class GatewayTest {
 		registry.add("IDENTITY_SERVICE_URI", () -> base);
 		registry.add("FOOD_SERVICE_URI", () -> base);
 		registry.add("FINANCE_SERVICE_URI", () -> base);
+		registry.add("TRAVEL_SERVICE_URI", () -> base);
+		registry.add("NOTIFICATION_SERVICE_URI", () -> base);
 	}
 
 	@LocalServerPort
@@ -110,6 +120,18 @@ class GatewayTest {
 		assertThat(REACHED.get()).isEqualTo("/expenses Bearer " + token);
 		REACHED.set(null);
 		assertThat(get("/api/finance/expenses", null)).isEqualTo(401);
+		assertThat(REACHED.get()).isNull();
+	}
+
+	@Test
+	void travelAndNotificationRoutesStripTheApiPrefixToo() throws Exception {
+		String token = token(ISSUER, AUDIENCE, Instant.now().plusSeconds(60));
+		assertThat(get("/api/travel/goals", token)).isEqualTo(200);
+		assertThat(REACHED.get()).isEqualTo("/goals Bearer " + token);
+		assertThat(get("/api/notifications/cards", token)).isEqualTo(200);
+		assertThat(REACHED.get()).isEqualTo("/cards Bearer " + token);
+		REACHED.set(null);
+		assertThat(get("/api/travel/goals", null)).isEqualTo(401);
 		assertThat(REACHED.get()).isNull();
 	}
 
