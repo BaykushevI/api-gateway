@@ -60,6 +60,12 @@ class GatewayTest {
 			exchange.sendResponseHeaders(200, -1);
 			exchange.close();
 		});
+		// Stand-in for finance-service.
+		server.createContext("/expenses", exchange -> {
+			REACHED.set(exchange.getRequestURI().getPath() + " " + exchange.getRequestHeaders().getFirst("Authorization"));
+			exchange.sendResponseHeaders(200, -1);
+			exchange.close();
+		});
 		server.start();
 		String base = "http://127.0.0.1:" + server.getAddress().getPort();
 		registry.add("spring.security.oauth2.resourceserver.jwt.jwk-set-uri", () -> base + "/jwks");
@@ -67,6 +73,7 @@ class GatewayTest {
 		registry.add("spring.security.oauth2.resourceserver.jwt.audiences", () -> AUDIENCE);
 		registry.add("IDENTITY_SERVICE_URI", () -> base);
 		registry.add("FOOD_SERVICE_URI", () -> base);
+		registry.add("FINANCE_SERVICE_URI", () -> base);
 	}
 
 	@LocalServerPort
@@ -93,6 +100,16 @@ class GatewayTest {
 		assertThat(REACHED.get()).isEqualTo("/shopping Bearer " + token);
 		REACHED.set(null);
 		assertThat(get("/api/food/shopping", null)).isEqualTo(401);
+		assertThat(REACHED.get()).isNull();
+	}
+
+	@Test
+	void financeRouteStripsTheApiPrefixToo() throws Exception {
+		String token = token(ISSUER, AUDIENCE, Instant.now().plusSeconds(60));
+		assertThat(get("/api/finance/expenses", token)).isEqualTo(200);
+		assertThat(REACHED.get()).isEqualTo("/expenses Bearer " + token);
+		REACHED.set(null);
+		assertThat(get("/api/finance/expenses", null)).isEqualTo(401);
 		assertThat(REACHED.get()).isNull();
 	}
 
