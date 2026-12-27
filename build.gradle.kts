@@ -21,6 +21,8 @@ extra["springCloudVersion"] = "2026.0.1"
 
 dependencies {
 	implementation("org.springframework.boot:spring-boot-starter-actuator")
+	implementation("org.springframework.boot:spring-boot-starter-opentelemetry")
+	implementation("io.opentelemetry.instrumentation:opentelemetry-logback-appender-1.0:2.34.0-alpha")
 	implementation("org.springframework.boot:spring-boot-starter-security-oauth2-resource-server")
 	implementation("org.springframework.cloud:spring-cloud-starter-gateway-server-webmvc")
 	testImplementation("org.springframework.boot:spring-boot-starter-actuator-test")
